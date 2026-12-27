@@ -800,7 +800,7 @@ $('prv').addEventListener('click',e=>{
  if([...$('prv').querySelectorAll('.pr-q')].every(x=>x.dataset.done))prReveal();
 });
 // 🔊 원어민 발음 듣기
-const au=new Audio();au.preload='none';
+const au=new Audio();au.preload='auto';
 let auKey='',auVer='',auI=-1,auSp=1,auErr=false;
 try{const v=+localStorage.getItem('chain-speed');if([.8,1,1.3,1.5].includes(v))auSp=v}catch(e){}
 const auWant=()=>D[cur].id+(step===9?'p':'');
@@ -836,7 +836,7 @@ function auPlay(i){
  const k=auWant(),A=AU[k];if(!A)return;
  const ver=A.f&&auOpen()?'f':'b';auErr=false;
  if(auKey!==k||auVer!==ver){const keep=auKey===k&&auI>=0?auI:0;au.pause();auKey=k;auVer=ver;au.src=A[ver].f+'?v='+A.h;auI=-1;if(i===undefined&&keep)i=keep}
- if(i!==undefined&&auT()[i]){const t=Math.max(0,auT()[i][0]-.05);if(au.readyState)au.currentTime=t;else au.addEventListener('loadedmetadata',()=>{au.currentTime=t},{once:true})}
+ if(i!==undefined&&auT()[i]){const t=Math.max(0,auT()[i][0]-.05);if(au.readyState){au.currentTime=t;auI=i;auMark()}else au.addEventListener('loadedmetadata',()=>{au.currentTime=t},{once:true})}
  au.defaultPlaybackRate=au.playbackRate=auSp;au.preservesPitch=true;
  au.play().catch(e=>{if(e.name!=='AbortError'){auErr=true;auUI()}});
 }
@@ -857,9 +857,10 @@ $('aus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('aup').onclick=()=>auKey&&!au.paused?au.pause():auPlay();
 $('au0').onclick=()=>auPlay(0);
 $('stage').addEventListener('click',e=>{
- if(!auKey||game.on||e.target.closest('.w,button'))return;
+ if(!auKey||game.on||e.target.closest('button'))return;
  const el=e.target.closest(step===9?'.ps':step===6?'.kos':'#pass .s');if(!el)return;
- const i=auIdx(el);if(i>=0)auPlay(i);
+ const i=auIdx(el);if(i<0||(e.target.closest('.w')&&i===auI))return; // 듣고 있는 문장 안의 단어는 뜻만 보여 준다
+ auPlay(i);
 });
 $('prv').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&b.dataset.act==='reset')auStop();auUI()});
 $('qs').addEventListener('click',()=>auUI());
