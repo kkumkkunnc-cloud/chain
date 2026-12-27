@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>수능 영어, 사슬만 따라가면 답이 나온다</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="수능 영어 독해 문제집의 독자를 위한 학습 웹앱입니다. 18~45번 유형의 새로 만든 지문을 뼈대, 신호어, 환언 사슬, 문장 구조, 의미 단위 해석, 논리 다이어그램 순서로 읽고, 오답 함정과 연습 문제까지 풀어 봅니다. 지문이 단계마다 색으로 바뀌며, 독해 해설 뷰어나 인터랙티브 문제집과 비슷합니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@500;700&family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..900;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a classroom tool projected on a screen and read on a phone from a QR code in the book
+   IDEA a passage under a lens: each step lights one layer of the paragraph's architecture
+   PICTURE the passage itself, re-typeset step by step, then the chains converging on the answer
+   COLOUR white paper, near-black ink, chain blue / red / green, gold for the blank and answer
+   TYPE Source Serif 4 for English, Noto Sans KR for Korean commentary
+   LAYOUT laptop: question strip on top, passage stage left, step commentary right; phone: strip, steps, stage, commentary */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#7d838e,#8a909b);--rule:light-dark(#e4e6ea,#2a2e36);--panel:light-dark(#f4f5f7,#1a1d23);--a:light-dark(#1d5fd6,#6ea0ff);--b:light-dark(#d63a24,#ff7a63);--c:light-dark(#0f8a55,#4fd39a);--g:light-dark(#b88400,#f2c14e);--gbg:light-dark(#fff4d6,#3a2f10);--ok:light-dark(#0f8a55,#4fd39a);--no:light-dark(#d63a24,#ff7a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(18px,2.6vw,34px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+header h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:900}
+header h1 span{white-space:nowrap}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.keys{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.key{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 0 10px;margin-top:6px;scrollbar-width:thin}
+.strip button{scroll-snap-align:start;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;min-height:48px;cursor:pointer;font:inherit;text-align:left}
+.strip button b{font:700 16px "Source Serif 4",serif;line-height:1.2}
+.strip button span{font-size:12px;color:var(--mute);white-space:nowrap;line-height:1.3}
+.strip button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.strip button[aria-current=true] span{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
+.strip button.done b::after{content:" ✓";color:var(--ok);font-size:13px}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:8px 0 2px}
+.qhead h2{font-size:clamp(22px,2.8vw,30px);letter-spacing:-.02em;line-height:1.2;margin:0}
+.qhead .tp{font:700 14px "Noto Sans KR",sans-serif;color:var(--g);white-space:nowrap}
+nav.steps{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+nav.steps button{font:500 14px "Noto Sans KR",sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+nav.steps button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{border:1px solid var(--rule);border-radius:10px;padding:clamp(16px,3vw,34px);min-height:440px}
+.q{font-weight:700;margin:0 0 6px;font-size:15px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 14px}
+.pass{font:400 clamp(17px,1.8vw,20px)/1.85 "Source Serif 4",Georgia,serif;margin:0}
+.pass .para{margin:0 0 12px}
+.pass .lab{font:700 15px "Noto Sans KR",sans-serif;display:block;margin:8px 0 2px}
+.pass .box{border:1.5px solid var(--ink);border-radius:6px;padding:10px 14px;margin:0 0 16px}
+.pass span{transition:color .35s,opacity .35s,background .35s}
+.u{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.blank{display:inline-block;min-width:6em;border-bottom:2px solid var(--ink);text-align:center;font:600 15px "Noto Sans KR",sans-serif;line-height:1.4}
+.fill{background:var(--gbg);color:var(--g);font-weight:700;border-radius:3px;padding:0 4px}
+.qs{margin-top:18px;display:grid;gap:14px}
+.qs .qq{font:700 15px "Noto Sans KR",sans-serif;margin:0 0 4px}
+.choices{margin:0;padding:0;list-style:none;font:16px/1.5 "Source Serif 4",serif}
+.choices.ko{font-family:"Noto Sans KR",sans-serif;font-size:15px}
+.choices.row{display:flex;flex-wrap:wrap;gap:6px 18px}
+.choices li{padding:3px 6px;margin-left:-6px;border-radius:5px;cursor:pointer;transition:opacity .3s,background .2s}
+.choices li:hover{background:var(--panel)}
+.choices li.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-weight:700}
+.choices li.ok::after{content:"  정답!";font:700 13px "Noto Sans KR",sans-serif}
+.choices li.no{color:var(--no);text-decoration:line-through}
+.chart{display:grid;gap:6px;margin:0 0 18px;font-size:13px}
+.chart h3{font:700 14px "Noto Sans KR",sans-serif;margin:0 0 4px}
+.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center}
+.crow .bars{display:grid;gap:2px}
+.bar{height:12px;border-radius:2px;position:relative}
+.bar i{position:absolute;left:calc(100% + 4px);top:-3px;font-style:normal;font-size:12px;white-space:nowrap}
+.y3{border:1.5px solid var(--mute);background:var(--bg)}
+.y4{background:var(--mute)}
+/* step 1 skeleton */
+.stage[data-s="1"] .s{display:block;padding:4px 0 4px 12px;border-left:4px solid var(--rule);margin:2px 0}
+.stage[data-s="1"] .s::before{content:attr(data-role);font:700 12px "Noto Sans KR",sans-serif;display:inline-block;margin-right:8px;padding:0 6px;border-radius:3px;background:var(--panel);color:var(--ink);vertical-align:2px}
+.stage[data-s="1"] .s.k{border-left-color:var(--g)}
+.stage[data-s="1"] .s.k::before{background:var(--g);color:var(--bg)}
+.stage[data-s="1"] .s.m{border-left-color:var(--b)}
+.stage[data-s="1"] .s.m::before{background:var(--b);color:#fff}
+.stage[data-s="1"] .box .s{border-left-color:transparent}
+/* step 2 chains */
+.legend{display:none;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.stage[data-s="3"] .legend{display:flex}
+.legend button{font:500 13px "Noto Sans KR",sans-serif;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.legend button[aria-pressed=true]{border-color:currentColor}
+.legend button.la{color:var(--a)}.legend button.lb{color:var(--b)}.legend button.lc{color:var(--c)}
+.stage[data-s="3"] .pass{color:color-mix(in srgb,var(--ink) 30%,var(--bg))}
+.stage[data-s="3"] .pass .a{color:var(--a);font-weight:700}
+.stage[data-s="3"] .pass .b{color:var(--b);font-weight:700}
+.stage[data-s="3"] .pass .c{color:var(--c);font-weight:700}
+.stage[data-s="3"] .pass .p{color:var(--ink);background:var(--panel);border-radius:3px;padding:0 3px}
+.stage[data-s="3"] .pass .blank{background:var(--gbg);border-color:var(--g);color:var(--g)}
+.stage[data-s="3"][data-only=a] .pass .b,.stage[data-s="3"][data-only=a] .pass .c,.stage[data-s="3"][data-only=b] .pass .a,.stage[data-s="3"][data-only=b] .pass .c,.stage[data-s="3"][data-only=c] .pass .a,.stage[data-s="3"][data-only=c] .pass .b{color:inherit;font-weight:400}
+.stage[data-s="3"] .qs{opacity:.35}
+.view{display:none}
+.stage[data-s="0"] .v-pass,.stage[data-s="1"] .v-pass,.stage[data-s="2"] .v-pass,.stage[data-s="3"] .v-pass{display:block}
+.stage[data-s="4"] .v-stair{display:block}
+.stage[data-s="5"] .v-conv{display:block}
+.stage[data-s="6"] .v-ko{display:block}
+/* stair */
+.stair{font-family:"Source Serif 4",Georgia,serif;margin:0 0 28px}
+.stair div{line-height:1.35;padding:3px 0}
+.tag{font:500 13px "Noto Sans KR",sans-serif;color:var(--mute);margin-bottom:6px}
+.h{font-size:clamp(19px,2.3vw,26px);font-weight:600}
+.md{font-size:clamp(15px,1.6vw,17px);color:var(--mute);padding-left:clamp(24px,6vw,72px)!important;font-style:italic}
+.md2{padding-left:clamp(48px,12vw,144px)!important}
+.stair .a,.v-conv .a,.ck .a{color:var(--a)}.stair .b,.v-conv .b,.ck .b{color:var(--b)}.stair .c,.v-conv .c,.ck .c{color:var(--c)}
+.stair .blank{border-color:var(--g);color:var(--g)}
+/* convergence */
+.cols{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px}
+.col h3{font-size:14px;margin:0 0 8px;padding-bottom:6px;border-bottom:3px solid currentColor;line-height:1.35}
+.col ol{margin:0;padding:0;list-style:none;font:15px/1.35 "Source Serif 4",serif}
+.col li{padding:5px 0;border-bottom:1px dashed var(--rule)}
+.col li::after{content:"↓";display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.col li:last-child::after{content:none}
+.ca{color:var(--a)}.cb{color:var(--b)}.cc{color:var(--c)}
+.funnel{margin:12px 0 6px;text-align:center;font-size:22px;color:var(--mute);letter-spacing:.4em}
+.ans{background:var(--gbg);border:2px solid var(--g);border-radius:10px;padding:14px 16px;text-align:center;display:grid;gap:6px}
+.ans .e{font:600 clamp(17px,2.1vw,23px) "Source Serif 4",serif}
+.ans .e small{font:700 13px "Noto Sans KR",sans-serif;color:var(--g);display:block}
+.vs{font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}.col li::after{content:none}}
+/* translation */
+.kos{margin:0 0 16px}
+.kos .no{font:700 13px "Noto Sans KR",sans-serif;color:var(--mute);margin-bottom:4px}
+.ck{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px 18px;padding:6px 0 6px 10px;border-bottom:1px dashed var(--rule);border-left:3px solid transparent}
+.ck .en{font:17px/1.4 "Source Serif 4",Georgia,serif}
+.ck .kr{font-size:15px;line-height:1.5}
+.ck .en::after{content:" /";color:var(--mute)}
+.ck.ka{border-left-color:var(--a)}.ck.kb{border-left-color:var(--b)}.ck.kc{border-left-color:var(--c)}
+.ck.kg{border-left-color:var(--g);background:var(--gbg)}
+@media(max-width:600px){.ck{grid-template-columns:minmax(0,1fr)}.ck .kr{color:var(--mute)}}
+/* side */
+.side h2{font-size:clamp(22px,2.4vw,28px);line-height:1.2;letter-spacing:-.02em;margin:0 0 10px}
+.side .n{font:700 13px "Noto Sans KR",sans-serif;color:var(--g);margin-bottom:4px}
+.side p{margin:0 0 12px}
+.look{background:var(--panel);border-radius:8px;padding:12px 14px;font-size:15px;margin:0 0 12px}
+.look b{display:block;font-size:13px;margin-bottom:2px}
+.ctrl{display:flex;gap:8px;margin-top:16px}
+.ctrl button{flex:1;font:700 15px "Noto Sans KR",sans-serif;min-height:46px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button.go{background:var(--ink);color:var(--bg)}
+.ctrl button:disabled{opacity:.3;cursor:default}
+.qnav{display:flex;gap:8px;margin-top:8px}
+.qnav button{flex:1;font:500 14px "Noto Sans KR",sans-serif;min-height:40px;border-radius:8px;border:1px dashed var(--rule);background:var(--bg);color:var(--mute);cursor:pointer}
+footer{color:var(--mute);font-size:13px}
+.w{cursor:help;border-radius:3px}
+.w:hover{background:color-mix(in srgb,var(--g) 22%,transparent)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font:500 15px/1.3 "Noto Sans KR",sans-serif;padding:6px 10px;border-radius:6px;max-width:min(80vw,320px);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#load{color:var(--mute)}
+/* step 7: logic diagram (diagram-design editorial skin, always light) */
+.stage[data-s="7"] .v-dg{display:block}
+.dg{color-scheme:light;--paper:#f5f5f5;--paper2:#ececec;--dink:#2d3142;--dmuted:#4f5d75;--dsoft:#5a6580;--drule:rgba(45,49,66,.14);--acc:#bf4520;--acct:rgba(191,69,32,.08);background:var(--paper);color:var(--dink);border:1px solid var(--drule);border-radius:8px;padding:clamp(14px,2.4vw,26px);font-family:"Geist","Noto Sans KR",sans-serif}
+.dg-ey{display:inline-block;font:500 11px "Geist Mono","Noto Sans KR",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--dsoft);margin-bottom:4px}
+.dg-top{border-bottom:1px solid var(--drule);padding-bottom:12px;margin-bottom:16px}
+.dg-sum{font:500 clamp(19px,2.3vw,25px)/1.35 "Instrument Serif","Noto Serif KR",serif;margin:0 0 8px;letter-spacing:-.01em}
+.dg-kind{display:inline-block;font:500 12px "Geist Mono","Noto Sans KR",monospace;border:1px solid var(--dink);border-radius:2px;padding:1px 6px}
+.dg-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;position:relative;align-items:stretch}
+.dg-row.vs{gap:44px}
+.dg-vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 12px "Geist Mono",monospace;color:var(--dmuted);background:var(--paper);padding:2px 4px}
+.dg-node{background:#fff;border:1px solid var(--dink);border-radius:6px;padding:8px 12px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.dg-node .dg-tag{font:500 11px "Geist Mono","Noto Sans KR",monospace;letter-spacing:.06em;background:var(--paper2);color:var(--dink);border-radius:2px;padding:1px 6px}
+.dg-node b{font:600 15px/1.4 "Geist","Noto Sans KR",sans-serif}
+.dg-node .dg-en{font:400 12.5px/1.35 "Geist Mono",monospace;color:var(--dmuted);overflow-wrap:anywhere}
+.dg-node.f{border:1.5px solid var(--acc);background:var(--acct)}
+.dg-node.f .dg-tag{background:var(--acc);color:#fff}
+.dg-conn{height:52px;position:relative}
+.dg-conn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dg-gap{height:14px}
+.dg-pt{margin-top:18px;border-top:1px solid var(--drule);padding-top:12px;font-size:14.5px;line-height:1.6}
+.dg-pt b{font-weight:600;margin-right:6px}
+@media(max-width:560px){.dg{padding:12px 10px}.dg-node{padding:6px 4px 8px}.dg-node b{font-size:13.5px}.dg-node .dg-en{font-size:10.5px;overflow-wrap:break-word}.dg-row{gap:8px}.dg-row.vs{gap:30px}}
+/* phishing traps (STEP 6) */
+.trap{margin:18px 0 22px;border:1.5px solid color-mix(in srgb,var(--no) 45%,var(--rule));border-radius:12px;padding:14px clamp(12px,2vw,18px) 16px;background:color-mix(in srgb,var(--no) 4%,var(--bg))}
+.trap>h3{margin:0 0 2px;font:800 18px/1.35 "Noto Sans KR",sans-serif}
+.trap>.sub{margin:0 0 12px;font-size:13.5px;color:var(--mute)}
+.tc{border:1px solid var(--rule);border-radius:10px;background:var(--bg);padding:12px 14px;margin:0 0 10px}
+.tc .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:8px}
+.tc .ty{font:800 12.5px/1.2 "Noto Sans KR",sans-serif;color:#fff;background:var(--no);border-radius:999px;padding:5px 10px}
+.tc .ch{font:700 15.5px/1.5 "Noto Sans KR",sans-serif;margin:0 0 6px;}
+.tc .hk{margin:0;font-size:15px;line-height:1.75}
+.tc .hk b{color:var(--no)}
+/* hint exam paper (proportional typography) */
+.stage[data-s="8"] .v-exam{display:block}
+.stage[data-s="8"]{padding:clamp(10px,2vw,20px)}
+.hx-ctl{display:grid;gap:8px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+.hx-ctl .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.hx-ctl label{font:700 14px "Noto Sans KR",sans-serif;flex:1 1 200px}
+.hx-ctl output{font:700 14px "Noto Sans KR",sans-serif;color:var(--g);min-width:9em;text-align:right}
+.hx-ctl input[type=range]{width:100%;accent-color:var(--g);height:28px;margin:0}
+.hx-ctl .ticks{display:flex;justify-content:space-between;font:12px "Noto Sans KR",sans-serif;color:var(--mute)}
+.hx-ctl .pre{display:flex;gap:6px;flex-wrap:wrap}
+.hx-ctl .pre button{font:600 13px "Noto Sans KR",sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer}
+.hx-ctl .pre button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.paper{--hint:0;--pp:light-dark(#fbf9f3,#1c1b18);--pi:light-dark(#111111,#ececec);background:var(--pp);color:var(--pi);border:1px solid light-dark(#d9d3c4,#3a372f);box-shadow:0 1px 0 light-dark(#e9e4d6,#000),0 8px 24px -14px rgba(0,0,0,.35);padding:clamp(14px,3vw,30px) clamp(14px,3vw,30px) 26px;background-image:radial-gradient(light-dark(rgba(120,100,60,.05),rgba(255,255,255,.025)) 1px,transparent 1px);background-size:5px 5px}
+.paper .ph{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:10px;border-bottom:3px double var(--pi);padding-bottom:8px;margin-bottom:6px}
+.paper .ph .no{font:900 clamp(20px,3vw,28px)/1 "Noto Serif KR",serif;border:2px solid var(--pi);border-radius:50%;width:1.7em;height:1.7em;display:grid;place-items:center}
+.paper .ph .tt{text-align:center;font:500 clamp(11px,1.5vw,13px)/1.4 "Noto Sans KR",sans-serif}
+.paper .ph .tt b{display:block;font:700 clamp(18px,2.8vw,26px)/1.25 "Noto Serif KR",serif;letter-spacing:.08em}
+.paper .ph .ty{font:700 clamp(12px,1.6vw,15px) "Noto Sans KR",sans-serif;border:2px solid var(--pi);padding:4px 8px;white-space:nowrap}
+.paper .pm{display:flex;justify-content:space-between;font:12px "Noto Sans KR",sans-serif;opacity:.7;margin-bottom:14px}
+.paper .body{font:400 16.5px/1.75 "Source Serif 4",Georgia,serif;transition:none}
+@media(min-width:1180px){.paper .body{column-count:2;column-gap:28px;column-rule:1px solid light-dark(#cfc8b6,#3a372f)}}
+.paper .q{margin:0 0 18px}.paper .chs,.paper .qq{break-inside:avoid}
+.paper .qq{font:600 15px/1.55 "Noto Sans KR",sans-serif;margin:0 0 8px}
+.paper .qq .pt{font-weight:400}
+.paper .tx2{text-indent:0;margin:0 0 6px;text-align:left}
+.paper .box{border:1.5px solid var(--pi);padding:8px 12px;margin:0 0 10px}
+.paper .lab{font:700 14px "Noto Sans KR",sans-serif;margin-right:4px}
+.paper .a,.paper .b,.paper .c,.paper .p{color:inherit;background:none;border:0;padding:0;font-weight:inherit}
+.paper .chs{list-style:none;padding:0;margin:8px 0 0;font:14.5px/1.6 "Noto Sans KR",sans-serif}
+.paper .chs li{padding-left:1.4em;text-indent:-1.4em}
+.paper .fig .chart{font-size:12px}
+.hx{--z:1;--w:400;--o:1;font-size:calc((1 + (var(--z) - 1) * var(--hint)) * 1em);font-weight:calc(400 + (var(--w) - 400) * var(--hint));opacity:calc(1 - (1 - var(--o)) * var(--hint));transition:font-size .35s ease,font-weight .35s ease,opacity .35s ease,color .35s,background-size .35s,box-shadow .35s;line-height:1.3}
+.hx.g1{--z:1.55;--w:900;--o:1;color:color-mix(in srgb,light-dark(#000,#fff) calc(var(--hint) * 100%),var(--pi));background:linear-gradient(transparent 62%,color-mix(in srgb,var(--g) calc(var(--hint) * 45%),transparent) 62%);cursor:pointer;border-radius:2px}
+.hx.g2{--z:1.45;--w:900;--o:1;color:color-mix(in srgb,var(--b) calc(var(--hint) * 100%),var(--pi));box-shadow:0 0 0 calc(var(--hint) * 1.5px) color-mix(in srgb,var(--b) calc(var(--hint) * 100%),transparent);border-radius:4px;padding:0 calc(var(--hint) * 3px)}
+.hx.g3{--z:1.22;--w:700;--o:.95}
+.hx.g4{--z:.95;--w:400;--o:.55}
+.hx.g5{--z:.72;--w:300;--o:.28}
+.paper .blank.hx{display:inline-block;min-width:5em;border-bottom:2px solid currentColor;text-align:center;font-family:"Noto Sans KR",sans-serif}
+.paper .blank.hx.g1{color:color-mix(in srgb,var(--g) calc(var(--hint) * 100%),var(--pi))}
+.hx-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;font:12.5px "Noto Sans KR",sans-serif;color:var(--mute)}
+.hx-leg i{font-style:normal;font-weight:700;color:var(--ink)}
+.hx-tip{position:fixed;z-index:60;max-width:min(340px,calc(100vw - 24px));background:var(--ink);color:var(--bg);font:500 14px/1.55 "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+.hx-tip b{color:var(--g)}
+@media(prefers-reduced-motion:reduce){.hx{transition:none}}
+/* focus funnel (spacebar compression) */
+.ffb{display:none;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+.stage[data-s="0"] .ffb{display:flex}
+.ffb .tt{font:700 14px "Noto Sans KR",sans-serif;flex:1 1 230px}
+.ffb .tt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.ffb .gauge{display:flex;gap:4px;flex:0 0 auto}
+.ffb .gauge i{width:30px;height:8px;border-radius:4px;background:var(--rule)}
+.ffb .gauge i.on{background:var(--g)}
+.ffb button{font:700 14px "Noto Sans KR",sans-serif;min-height:40px;border-radius:999px;border:1.5px solid var(--g);background:var(--bg);color:var(--ink);padding:6px 14px;cursor:pointer}
+.ffb button.go{background:var(--g);color:#fff;border-color:var(--g)}
+.pass .tx{transition:opacity .45s,filter .45s,background .45s,color .45s}
+.stage[data-s="0"][data-fl="1"] .pass .s:not(.k):not(.m) .tx:not(.ch):not(.sg){opacity:.22;filter:blur(.4px)}
+.stage[data-s="0"][data-fl="2"] .pass .s:not(.k) .tx:not(.sg){opacity:.1;filter:blur(.5px)}
+.stage[data-s="0"][data-fl="2"] .pass .lab{opacity:.2}
+.stage[data-s="0"][data-fl="3"] .pass .tx{opacity:.06;filter:blur(.6px)}
+.stage[data-s="0"][data-fl="3"] .pass .lab{opacity:.1}
+.stage[data-s="0"][data-fl="3"] .pass .s.k .tx.ch,.stage[data-s="0"][data-fl="3"] .pass .s.k .tx.sg,.stage[data-s="0"][data-fl="3"] .pass .tx.dc{opacity:1;filter:none;color:var(--ink);font-weight:700;background:var(--gbg);box-shadow:0 0 0 2px var(--gbg);border-radius:2px}
+.stage[data-s="0"][data-fl="3"] .pass .s.k .blank{background:var(--gbg);border-color:var(--g);color:var(--g)}
+.stage[data-s="0"][data-fl="2"] .qs,.stage[data-s="0"][data-fl="3"] .qs{opacity:.15}
+.gem{display:none;margin:14px 0 0;border:2px solid var(--g);background:var(--gbg);border-radius:10px;padding:12px 14px}
+.stage[data-s="0"][data-fl="3"] .gem{display:block;animation:rise .5s ease-out}
+.gem b{display:block;color:var(--g);font-size:13px;margin-bottom:2px}
+.gem p{margin:0;font:600 17px/1.5 "Noto Sans KR",sans-serif}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* signal words: radar, game, x-ray, card */
+:root{--s-turn:light-dark(#e86a00,#ff9a3c);--s-para:light-dark(#b88400,#f2c14e);--s-ex:light-dark(#0b8fd1,#5cc8ff);--s-cause:light-dark(#15803d,#4ade80);--s-claim:light-dark(#d1134a,#fb7185);--s-add:light-dark(#5b6472,#a3abb8);--s-time:light-dark(#6d5bd0,#a99cf5);--s-q:light-dark(#0d8f84,#2dd4bf);--s-ref:light-dark(#0d8f84,#2dd4bf)}
+[data-cat=ref]{--sc:var(--s-ref)}
+[data-cat=turn]{--sc:var(--s-turn)}[data-cat=para]{--sc:var(--s-para)}[data-cat=ex]{--sc:var(--s-ex)}[data-cat=cause]{--sc:var(--s-cause)}[data-cat=claim]{--sc:var(--s-claim)}[data-cat=add]{--sc:var(--s-add)}[data-cat=time]{--sc:var(--s-time)}[data-cat=q]{--sc:var(--s-q)}
+.sbadge{display:inline-block;font:700 13px/1.5 "Noto Sans KR",sans-serif;color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent);border:1.5px solid var(--sc);border-radius:4px;padding:0 6px;white-space:nowrap}
+.sbadge i{font-style:normal;margin-right:3px}
+.stage[data-s="2"] .pass{color:color-mix(in srgb,var(--ink) 25%,var(--bg));line-height:2.7}
+.stage[data-s="2"] .pass .blank{border-color:var(--g);color:var(--g)}
+.stage[data-s="2"] .qs{display:none}
+.stage[data-s="2"] .pass .p,.pass .p.hit{position:relative;white-space:nowrap;color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--sc) 24%,transparent);border:1.5px solid var(--sc);border-radius:4px;padding:1px 4px;box-shadow:0 0 0 3px color-mix(in srgb,var(--sc) 16%,transparent)}
+.stage[data-s="2"] .pass .p::before,.pass .p.hit::before{content:attr(data-f);position:absolute;left:-2px;bottom:calc(100% + 3px);font:700 11px/1.5 "Noto Sans KR",sans-serif;color:#fff;background:var(--sc);border-radius:3px;padding:0 5px;white-space:nowrap;pointer-events:none}
+.stage[data-s="2"] .pass .p.dec{box-shadow:0 0 0 4px color-mix(in srgb,var(--sc) 35%,transparent)}
+.stage[data-s="2"] .pass .s.k{color:color-mix(in srgb,var(--ink) 62%,var(--bg));text-decoration:underline 2px var(--g);text-underline-offset:7px}
+.stage[data-s="2"] .pass .s.k::after{content:" ◀ 정답 핵심 문장";font:700 12px "Noto Sans KR",sans-serif;color:var(--g);text-decoration:none;display:inline-block}
+.radar-none{display:none;background:var(--panel);border-radius:8px;padding:10px 14px;font-size:14px;margin:0 0 12px}
+.stage[data-s="2"] .radar-none.on{display:block}
+.game{display:none;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--rule);border-radius:8px}
+.stage[data-s="0"] .game{display:flex}
+.game button{font:700 14px "Noto Sans KR",sans-serif;min-height:40px;border-radius:999px;border:1.5px solid var(--s-turn);background:var(--bg);color:var(--s-turn);padding:6px 14px;cursor:pointer}
+.game button[aria-pressed=true]{background:var(--s-turn);color:#fff}
+.game .gs{font-size:14px;flex:1 1 220px}
+.game .gs b{font-variant-numeric:tabular-nums}
+.game.win{border-style:solid;border-color:var(--g);background:var(--gbg)}
+.stage[data-game="1"] .pass{line-height:2.5;cursor:pointer}
+.stage[data-game="1"] .pass .p:not(.hit){font-weight:inherit}
+.pass .p.hit{animation:ding .5s ease-out}
+@keyframes ding{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.gmsg.ok{color:var(--s-cause);font-weight:700}.gmsg.no{color:var(--mute)}
+.xr{margin:0 0 6px}
+.xr h3{font-size:15px;margin:0 0 2px}
+.xr .sub{font-size:13px;color:var(--mute);margin:0 0 10px}
+.xr ol{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--rule);display:grid;gap:10px}
+.xr li{position:relative;border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font:16px/1.6 "Source Serif 4",serif}
+.xr li::before{content:"";position:absolute;left:-19px;top:18px;width:16px;border-top:2px solid var(--rule)}
+.xr li .bf{color:var(--mute)}
+.xr li .af{font-weight:600}
+.xr li .p{display:inline-block;font:700 13px/1.5 "Noto Sans KR",sans-serif;color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent);border:1.5px solid var(--sc);border-radius:4px;padding:0 5px}
+.xr li .tg{display:block;font:700 12px "Noto Sans KR",sans-serif;color:var(--mute);margin-bottom:2px}
+.xr li.k{border-color:var(--g);background:var(--gbg)}
+.xr li.k .tg{color:var(--g)}
+.xr li.dec{border:2px solid var(--s-turn)}
+.xr li.dec .tg{color:var(--s-turn)}
+.xr li.dec::before,.xr li.k::before{border-color:var(--g)}
+.xr-arrow{text-align:center;color:var(--g);font:700 14px "Noto Sans KR",sans-serif;margin:10px 0 8px}
+.sub2{font-size:15px;margin:22px 0 10px;padding-top:14px;border-top:1px solid var(--rule)}
+.sigcard{border:1.5px solid var(--rule);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+.sigcard .lb{font:700 12px "Noto Sans KR",sans-serif;color:var(--mute);margin-bottom:6px}
+.sigcard .main{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px}
+.sigcard .main .sbadge{font:700 17px/1.5 "Source Serif 4",serif;padding:1px 10px}
+.sigcard .main .arw{color:var(--mute)}
+.sigcard .main .mean{font-weight:700}
+.sigcard .rest{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.sigcard .rest .sbadge{font-size:12px;font-weight:500}
+.rd{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.rd li{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.rd li .n{font:700 12px "Noto Sans KR",sans-serif;color:var(--mute);min-width:1.4em;margin:0}
+@media(prefers-reduced-motion:reduce){.pass span,.choices li,.pass .tx{transition:none}.gem{animation:none!important}.pass .p.hit{animation:none}}
+/* ✏️ STEP 10 연습 문제 */
+.stage[data-s="9"] .v-pr{display:block}
+.pr-skill{border:1px solid var(--rule);border-left:4px solid var(--g);background:var(--gbg);border-radius:8px;padding:12px 16px;margin:0 0 18px}
+.pr-skill .ey{font:600 12px "Noto Sans KR",sans-serif;color:var(--g);letter-spacing:.04em}
+.pr-skill .s{font-weight:700;margin:4px 0 6px}
+.pr-skill ul{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
+.pr-tag{display:inline-block;font:600 12px "Noto Sans KR",sans-serif;border:1px solid var(--rule);border-radius:999px;padding:2px 10px;margin:0 0 10px;color:var(--mute)}
+.pr-pass p{line-height:1.85;margin:0 0 10px}
+.v-pr .box{border:1.5px solid var(--ink);border-radius:6px;padding:10px 14px;margin:0 0 14px;line-height:1.8}
+.v-pr .sumbox{border:1.5px dashed var(--ink);border-radius:6px;padding:10px 14px;margin:6px 0 10px;line-height:1.8}
+.pr-pass.f{display:none}.v-pr.rev .pr-pass.f{display:block}.v-pr.rev .pr-pass.o{display:none}
+.v-pr.rev .a{color:var(--a);font-weight:700}.v-pr.rev .b{color:var(--b);font-weight:700}.v-pr.rev .c{color:var(--c);font-weight:700}
+.v-pr.rev .pr-pass .p{background:var(--panel);border-radius:3px;padding:0 2px}
+.pr-q{margin:16px 0}.pr-q .qq{font-weight:600;margin:0 0 6px}
+.pr-ch{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.pr-ch li{border:1px solid var(--rule);border-radius:8px;padding:8px 12px;cursor:pointer;line-height:1.5}
+.pr-ch li:hover{border-color:var(--ink)}
+.pr-ch li .cn{font-weight:700;margin-right:6px}
+.pr-ch li.x-ans{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.pr-ch li.x-no{border-color:var(--no);color:var(--no);text-decoration:line-through}
+.pr-q .res{font:600 14px "Noto Sans KR",sans-serif;margin:6px 0 0;min-height:1em}
+.pr-q .res.ok{color:var(--ok)}.pr-q .res.no{color:var(--no)}
+.pr-ctl{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pr-ctl button{font:500 14px "Noto Sans KR",sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.pr-ctl button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pr-ex{border-top:1px solid var(--rule);margin-top:18px;padding-top:14px}
+.pr-ex h3{margin:0 0 8px;font-size:17px}.pr-ex h4{margin:16px 0 6px;font-size:15px}
+.pr-chain{list-style:none;padding:0;margin:0 0 10px}.pr-chain li{margin:6px 0;line-height:1.6}
+.pr-chain b{margin-right:6px}
+.pr-why{line-height:1.75}
+.pr-trap{border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin:8px 0;line-height:1.65}
+.pr-trap .t{color:var(--no);font-weight:700}
+.pr-ck{list-style:none;padding:0;margin:0}.pr-ck li{margin:4px 0}.pr-ck li::before{content:"✓ ";color:var(--ok);font-weight:700}
+.prc{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+.prc h4{margin:0 0 10px;font-size:14px;text-align:center}
+.prc .r{display:grid;grid-template-columns:9.5em 1fr;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.prc .bs{display:grid;gap:2px}.prc .bar{height:14px;border-radius:2px;font-size:11px;line-height:14px;padding-left:4px;white-space:nowrap;color:#fff}
+.prc .y0{background:#8a95a8}.prc .y1{background:#1d5fd6}
+.prc .lg{font-size:12px;color:var(--mute);text-align:right}
+/* phone: reached from a QR code */
+.side p .a{color:var(--a)}.side p .b{color:var(--b)}.side p .c{color:var(--c)}
+.pr-pass p{font:18px/1.8 "Source Serif 4",Georgia,serif}
+.pr-chain .a{color:var(--a);font-weight:700}
+.pr-ko{border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin:16px 0 0}.pr-ko summary{font-weight:700;cursor:pointer;min-height:28px}.pr-ko p{line-height:1.8;margin:10px 0 0}
+.v-stair .stair{padding-bottom:6px}
+@media(max-width:820px){
+ header{gap:4px}.keys{display:none}.kb{display:none}
+ nav.steps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px;padding:2px 16px}
+ nav.steps button{flex:none;min-height:44px}
+ .stage{min-height:0;padding:16px 14px}
+ .band{padding-block:16px}
+ header h1{font-size:25px}.strip{margin-top:0}
+ .stage[data-s="0"] .v-pass{display:flex;flex-direction:column}.stage[data-s="0"] .ffb,.stage[data-s="0"] .game{order:9;margin:18px 0 0}
+ .sigcard{display:none}
+ .stage[data-s="2"]~.side .sigcard{display:block}
+ .ctrl{position:sticky;bottom:max(8px,env(safe-area-inset-bottom,0px));background:var(--bg);padding:6px 0;z-index:3}
+}
+</style></head><body style="padding-top:env(safe-area-inset-top,0px)">
+
+
+<div class="band">
+<header>
+ <div>
+  <h1>수능 영어, <span>사슬만 따라가면</span> <span>답이 나온다</span></h1>
+  <p>책에서 푼 지문을 손끝으로 한 겹씩 다시 읽어 보세요. 18번부터 45번까지 있습니다.</p>
+ </div>
+ <div class="keys"><span><span class="key" style="background:var(--a)"></span>사슬 A</span><span><span class="key" style="background:var(--b)"></span>사슬 B</span><span><span class="key" style="background:var(--c)"></span>사슬 C</span><span><span class="key" style="background:var(--g)"></span>빈칸 · 정답</span></div>
+</header>
+<div class="strip" id="strip" role="tablist" aria-label="문항 선택"></div>
+<div class="qhead"><h2 id="qt">불러오는 중</h2><span class="tp" id="qtp"></span></div>
+<nav class="steps" id="nav"></nav>
+<div class="grid">
+<section class="stage" id="stage" data-s="0">
+ <div class="view v-pass">
+  <div class="ffb" id="ffb"><div class="tt" id="fft"></div><div class="gauge" id="ffg"><i></i><i></i><i></i></div><button class="go" id="ffn">다음 압축 ▶</button><button id="ffr">초기화</button></div>
+  <div class="game" id="game"><button id="gbtn" aria-pressed="false">신호어 찾기 게임</button><span class="gs" id="gs">지문 속 신호어(However, For example 같은 길잡이 말)를 직접 눌러 찾아보세요.</span></div>
+  <div class="radar-none" id="rnone"></div>
+  <div class="legend" id="legend"></div>
+  <div id="fig"></div>
+  <p class="hint">모르는 단어에 마우스를 올리면(휴대폰은 톡 누르면) 문맥상 뜻이 보입니다.</p>
+  <div class="pass" id="pass"><p id="load">지문을 불러오는 중입니다.</p></div>
+  <div class="gem" id="gem"></div>
+  <div class="qs" id="qs"></div>
+ </div>
+ <div class="view v-stair"><div id="stair"></div></div>
+ <div class="view v-conv" id="conv"></div>
+ <div class="view v-ko" id="ko"></div>
+ <div class="view v-dg" id="dgv"></div>
+ <div class="view v-exam"><div class="hx-ctl"><div class="row"><label for="hxr">✨ 힌트 강도 조절</label><output id="hxo" for="hxr"></output></div><input type="range" id="hxr" min="0" max="100" step="1" value="0" aria-label="힌트 강도"><div class="ticks"><span>0% 힌트 없음</span><span>50% 은근한 힌트</span><span>100% 대놓고 알려 줌</span></div><div class="pre" id="hxp"><button data-v="0">0%</button><button data-v="50">50%</button><button data-v="100">100%</button><button data-v="play">▶ 0→100% 재생</button></div></div><div class="paper" id="paper"></div><div class="hx-leg"><span><i>1등급</i> 핵심 문장 속 사슬·빈칸</span><span><i>2등급</i> 신호어</span><span><i>3등급</i> 핵심·전환 문장, 사슬 표현</span><span><i>4등급</i> 사슬·신호어가 든 문장의 나머지</span><span><i>5등급</i> 배경·예시 문장</span></div></div>
+ <div class="view v-pr" id="prv"></div>
+</section>
+<aside class="side">
+ <div class="sigcard" id="sigcard"></div>
+ <div class="n" id="sn"></div>
+ <h2 id="st"></h2>
+ <div id="sb"></div>
+ <div class="ctrl"><button id="pv">← 이전</button><button id="nx" class="go">다음 →</button></div>
+ <div class="qnav"><button id="pq">◀ 이전 문항</button><button id="nq">다음 문항 ▶</button></div>
+</aside>
+</div>
+</div>
+<div class="band"><footer>책 《수능 영어, 사슬만 따라가면 답이 나온다》(배철민)의 웹앱입니다. 지문과 문제는 모두 새로 만든 것이며, 실제 수능 문항은 없습니다. 지문과 해설의 초고는 생성형 AI(Claude)를 활용해 작성했습니다. 한국교육과정평가원과 관련이 없습니다. <span class="kb">키보드 ← → 로 단계를 넘길 수 있습니다.</span></footer></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CIR='①②③④⑤';
+const STEPS=[
+ {l:'원문',t:'먼저, 그냥 풀어 보세요'},
+ {l:'뼈대',t:'단락은 건축물이다'},
+ {l:'신호어 레이더',t:'신호어만 밟고 건너기'},
+ {l:'환언 사슬',t:'같은 생각, 다른 옷'},
+ {l:'문장 구조',t:'핵과 수식어를 떼어 놓기'},
+ {l:'정답',t:'아하! 신호어와 사슬이 답으로 모인다'},
+ {l:'우리말 번역',t:'의미 단위로 끊어 읽기'},
+ {l:'논리 구조',t:'한눈에 보는 논리 구조'},
+ {l:'힌트 시험지',t:'중요한 단어일수록 크게 인쇄한다면?'},
+ {l:'연습 문제',t:'이제 네가 풀어 볼 차례'}
+];
+let D=[],cur=0,step=0;
+const solved=new Set();
+try{JSON.parse(localStorage.getItem('chain-solved')||'[]').forEach(x=>solved.add(x))}catch(e){}
+function md(s,fill){
+ let o='',i=0;
+ while(i<s.length){
+  if(s[i]==='['){
+   const m=/^\[([abcpu_])\|/.exec(s.slice(i,i+4));
+   if(m){
+    let d=1,j=i+3;
+    while(j<s.length&&d){if(s[j]==='[')d++;else if(s[j]===']')d--;j++}
+    const inner=s.slice(i+3,j-1),k=m[1];
+    if(k==='_'){const [a,lab]=inner.split('|');o+=fill?'<span class="fill">'+esc(a)+'</span>':'<span class="blank">'+(lab?esc(lab):'&nbsp;')+'</span>'}
+    else o+='<span class="'+k+'">'+md(inner,fill)+'</span>';
+    i=j;continue;
+   }
+  }
+  o+=esc(s[i]);i++;
+ }
+ return o;
+}
+const plain=s=>s.replace(/\[_\|([^|\]]*)(\|[^\]]*)?\]/g,'$1').replace(/\[[abcpu]\|/g,'').replace(/\]/g,'');
+const sentText=s=>s.c.map(c=>c[0]).join(' ');
+const SIG=[
+ ['ex','예시 시작','➜','예시 시작 (바로 앞이 주장)',/for example|for instance|to give an example|such as/],
+ ['para','환언·요지','⚑','다시 말하기 = 요지',/that is to say|in other words|this is to say|in this way|most importantly|all these/],
+ ['q','질문→답','?','질문 (바로 뒤가 답)',/what then|^why\b|^how\b/],
+ ['add','추가·나열','+','같은 방향으로 추가',/furthermore|moreover|in addition|also|not only|not just|primarily|evidently/],
+ ['cause','인과·목적','∴','결론·목적',/^so\b|therefore|thus|this is because|in order that|^then$|i am writing/],
+ ['claim','주장·당위','!','필자의 주장',/should|ought to|must/],
+ ['turn','양보·반전','▲','양보 후 반전 (뒤가 진짜)',/although|^while|certainly|of course/],
+ ['turn','역접·반전','▲','방향 전환 (뒤가 필자의 진짜 말)',/yet|but|however|ironically|instead|rather than|no longer|less like|more like|only where|either|alternative|nor/],
+ ['ref','가리키는 말','☞','앞의 내용을 받는다',/^(this|these|that|all of this)\b/],
+ ['time','시간·전개','◷','장면·시간 전환',/after|then|historically|subsequently|afterward|next day|few days|thought/]
+];
+const GCOM={turn:'딩동! 방향 전환 신호예요. 이 뒤가 필자의 진짜 생각, 정답의 핵심입니다!',para:'딩동! 다시 말하기 신호예요. 이 뒤 문장이 바로 요지입니다!',ex:'딩동! 예시 시작 신호예요. 바로 앞 문장이 주장이에요!',cause:'딩동! 결론·목적 신호예요. 이 뒤가 정답의 핵심입니다!',claim:'딩동! 주장 신호예요. 필자가 하고 싶은 말이 여기 있어요!',add:'딩동! 추가 신호예요. 앞과 같은 방향으로 내용을 더 쌓아요.',time:'딩동! 시간·장면 전환 신호예요. 이야기의 국면이 바뀝니다.',ref:'딩동! 가리키는 말이에요. 앞에서 무엇을 받는지 찾아보세요.',q:'딩동! 질문 신호예요. 바로 뒤에 오는 답이 요지입니다!'};
+function classify(t){const c=D[cur].sc&&D[cur].sc[t.replace(/[,.]/g,'').trim().toLowerCase()];if(c)return SIG.filter(x=>x[0]===c).pop();t=t.toLowerCase().replace(/[,.]/g,'').trim();for(const x of SIG)if(x[4].test(t))return x;return SIG.find(x=>x[1]==='역접·반전')}
+let sigs=[],dec=null,game={on:false,found:new Set()};
+let fl=0;
+let hint=0,hxPlay=0;
+function setHint(v){
+ hint=Math.max(0,Math.min(100,Math.round(v)));
+ $('paper').style.setProperty('--hint',hint/100);$('hxr').value=hint;
+ $('hxo').textContent=hint+'% · '+(hint===0?'힌트 없는 시험지':hint<40?'살짝 힌트':hint<75?'은근한 힌트':hint<100?'꽤 친절한 힌트':'대놓고 정답 알려 줌');
+ [...$('hxp').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(hint)));
+ hxTip.hidden=true;
+}
+function examHTML(P){
+ const q0=P.qs[0];
+ let h='<div class="ph"><span class="no">'+esc(P.id.slice(0,2))+'</span><div class="tt">사슬만 따라가면 답이 나온다<b>힌트 시험지</b></div><span class="ty">난이도 '+esc(P.lv.replace(/\d+번 /g,''))+'</span></div><div class="pm"><span>'+esc(P.type)+'</span><span>새로 만든 지문</span></div><div class="body">';
+ let txt='',open=false,inBox=false;
+ P.s.forEach(s=>{
+  const plainS=!s.k&&!s.m&&!/\[[abcp_]\|/.test(sentText(s));
+  const sp='<span class="ss'+(s.k?' k':'')+(s.m?' m':'')+(plainS?' bg':'')+'">'+md(sentText(s),false)+'</span> ';
+  if(s.box){if(open){txt+='</p>';open=false}txt=inBox?txt.replace(/<\/div>$/,sp+'</div>'):txt+'<div class="box">'+sp+'</div>';inBox=true;return}
+  inBox=false;
+  if(s.lab||s.np||!open){if(open)txt+='</p>';txt+='<p class="tx2">'+(s.lab?'<span class="lab">'+esc(s.lab)+'</span>':'');open=true}
+  txt+=sp;
+ });
+ if(open)txt+='</p>';
+ const fig=P.chart?'<div class="fig">'+prChart(P.chart)+'</div>':'';
+ h+='<div class="q"><p class="qq">'+esc(P.qs.map(q=>q.n).join('~').replace(/^(\d+)~(\d+)~(\d+)$/,'$1~$3'))+'. '+esc(q0.q)+' <span class="pt">['+q0.p+'점]</span></p>'+fig+'<div class="ptxt">'+txt+'</div></div>';
+ P.qs.forEach((q,qi)=>{
+  if(qi)h+='<div class="q"><p class="qq">'+q.n+'. '+esc(q.q)+' <span class="pt">['+q.p+'점]</span></p>';
+  else h+='<div class="q">';
+  h+='<ol class="chs">'+q.ch.map((c,k)=>'<li>'+esc(choiceLabel(q,k))+'</li>').join('')+'</ol></div>';
+ });
+ return h+'</div>';
+}
+function gradeExam(){
+ const root=$('paper').querySelector('.ptxt');if(!root)return;
+ root.querySelectorAll('.blank').forEach(b=>b.classList.add('hx','g1'));
+ const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];
+ while(tw.nextNode())ns.push(tw.currentNode);
+ ns.forEach(t=>{
+  const par=t.parentNode;
+  if(!t.nodeValue.trim()||par.closest('.blank,.lab'))return;
+  const ss=par.closest('.ss');if(!ss)return;
+  const inP=par.closest('.p'),inC=par.closest('.a,.b,.c');
+  let g;
+  if(inC&&ss.classList.contains('k')&&!inP)g=1;
+  else if(inP)g=2;
+  else if(ss.classList.contains('k')||ss.classList.contains('m')||inC)g=3;
+  else if(ss.classList.contains('bg'))g=5;
+  else g=4;
+  const sp=document.createElement('span');sp.className='hx g'+g;
+  par.replaceChild(sp,t);sp.appendChild(t);
+ });
+ if(!root.querySelector('.g1')){let c=root.querySelectorAll('.ss.k .a .hx.g3,.ss.k .b .hx.g3,.ss.k .c .hx.g3,.ss.k .hx.g3');if(!c.length)c=root.querySelectorAll('.a .hx.g3,.b .hx.g3,.c .hx.g3');c.forEach(e=>e.classList.replace('g3','g1'))}
+}
+const hxTip=document.createElement('div');hxTip.className='hx-tip';hxTip.hidden=true;document.body.appendChild(hxTip);
+function hxTipShow(el){
+ const P=D[cur],q=P.qs[0];
+ const pt=Math.round(parseFloat(getComputedStyle(el).fontSize)*.75);
+ const ans=CIR[q.a-1]||q.a;
+ const w=el.classList.contains('blank')?'빈칸':'"'+el.textContent.trim()+'"';
+ hxTip.innerHTML=hint>=90?'출제자가 '+esc(w)+'를 <b>'+pt+'pt</b>로 크게 인쇄해 준 이유: 바로 이 '+(el.classList.contains('blank')?'자리':'단어')+'가 선택지 <b>'+ans+'번</b>의 핵심 근거이기 때문이야!':'힌트를 <b>100%</b>까지 밀어 보면, 이 단어가 왜 1등급인지 알려 줄게!';
+ hxTip.hidden=false;
+ const r=el.getBoundingClientRect(),tw=hxTip.offsetWidth,th=hxTip.offsetHeight;
+ let x=r.left+r.width/2-tw/2;x=Math.max(12,Math.min(innerWidth-tw-12,x));
+ let y=r.top-th-8;if(y<8)y=r.bottom+8;
+ hxTip.style.left=x+'px';hxTip.style.top=y+'px';
+}
+const FLN=['전체 둘러보기','1차 가지치기: 배경 걷어내기','2차 압축: 신호어와 핵심 문장만','최후의 보석: 정답을 결정짓는 핵심어'];
+function leafify(){
+ const tw=document.createTreeWalker($('pass'),NodeFilter.SHOW_TEXT),ns=[];
+ while(tw.nextNode())ns.push(tw.currentNode);
+ ns.forEach(t=>{
+  if(!t.nodeValue.trim()||t.parentNode.closest('.blank,.lab'))return;
+  const sp=document.createElement('span');sp.className='tx';
+  const par=t.parentNode;
+  if(par.closest('.a,.b,.c,.fill'))sp.classList.add('ch');
+  if(par.closest('.p'))sp.classList.add('sg');
+  if(dec&&dec.el.contains(t))sp.classList.add('dc');
+  par.replaceChild(sp,t);sp.appendChild(t);
+ });
+}
+function setFl(n){
+ fl=((n%4)+4)%4;$('stage').dataset.fl=fl;
+ [...$('ffg').children].forEach((g,i)=>g.classList.toggle('on',i<fl));
+ $('fft').innerHTML='핵심만 남기기 ('+fl+'/3단계)<small>'+FLN[fl]+'</small>';
+ $('ffn').textContent=fl===3?'처음으로 ↺':'다음 압축 ▶';
+}
+function tagSignals(P){
+ const ss=[...$('pass').querySelectorAll('.s')];
+ sigs=[...$('pass').querySelectorAll('.p')].map((el,i,all)=>{const t=el.textContent.trim();let c=classify(t);el.dataset.cat=c[0];el.dataset.f=(i+1)+' '+c[1];el.dataset.i=i;return {el,t,cat:c[0],label:c[1],ico:c[2],mean:c[3],si:ss.indexOf(el.closest('.s'))}});
+ dec=null;
+ if(P.ds)dec=sigs.find(x=>x.t.toLowerCase().startsWith(P.ds.toLowerCase()));
+ if(!dec)dec=sigs.find(x=>P.s[x.si]&&P.s[x.si].k&&['turn','para','cause','claim','q','ref'].includes(x.cat));
+ if(!dec)dec=sigs.find(x=>x.cat==='turn');
+ if(!dec)dec=sigs[0]||null;
+ if(dec)dec.el.classList.add('dec');
+}
+const badge=(x,big)=>'<span class="sbadge" data-cat="'+x.cat+'"><i>'+x.ico+'</i>'+esc(x.t.replace(/[,]$/,''))+'</span>';
+function balance(s){let d=0,o='';for(const ch of s){if(ch==='[')d++;if(ch===']'){if(!d)continue;d--}o+=ch}return o}
+function xray(P){
+ if(!sigs.length)return '<div class="xr"><h3>X-Ray: 신호어 → 정답</h3><p class="sub">이 문항은 신호어 대신 '+'항목 제목과 숫자·부정어'+'가 정답의 단서입니다.</p></div>';
+ const rows=[];
+ P.s.forEach((s,i)=>{const has=sigs.some(x=>x.si===i);if(has||s.k)rows.push(i)});
+ const li=rows.map(i=>{
+  const s=P.s[i],raw=sentText(s),st=raw.indexOf('[p|'),isDec=dec&&dec.si===i;
+  let body;
+  if(st<0)body='<span class="af">'+md(raw,true)+'</span>';
+  else{const pre=raw.slice(0,st);body='<span class="bf">'+esc(plain(pre))+'</span><span class="af">'+md(balance(raw.slice(st)),true)+'</span>'}
+  const tags=[];if(isDec)tags.push('결정적 신호어');if(s.k)tags.push('정답 핵심 문장');
+  return '<li class="'+(isDec?'dec ':'')+(s.k?'k':'')+'" data-si="'+i+'"><span class="tg">'+esc(s.r)+(tags.length?' · '+tags.join(' · '):'')+'</span>'+body+'</li>';
+ }).join('');
+ return '<div class="xr"><h3>X-Ray: 신호어 → 정답</h3><p class="sub">신호어가 켜진 문장만 남겼어요. 신호어 <b>뒤</b>의 굵은 부분을 따라 내려가면 정답 문장(금색)에 닿습니다.</p><ol>'+li+'</ol></div><div class="xr-arrow">▼ 그래서 정답은</div>';
+}
+function sigCard(){
+ const c=$('sigcard');
+ if(!dec){c.innerHTML='<div class="lb">이 지문의 결정적 신호어</div><div class="main">표시된 신호어가 없는 유형이에요. 항목 제목·비교 표현을 단서로 보세요.</div>';return}
+ c.innerHTML='<div class="lb">이 지문의 결정적 신호어</div><div class="main">'+badge(dec)+'<span class="arw">→</span><span class="mean">'+esc(dec.mean)+'</span></div>'+(sigs.length>1?'<div class="rest">'+sigs.filter(x=>x!==dec).map(x=>badge(x)).join('')+'</div>':'');
+}
+function gameReset(){
+ game.found=new Set();
+ $('stage').dataset.game=game.on?'1':'';
+ $('gbtn').setAttribute('aria-pressed',game.on);$('gbtn').textContent=game.on?'게임 그만하기':'신호어 찾기 게임';
+ $('game').classList.remove('win');
+ sigs.forEach(x=>x.el.classList.remove('hit'));
+ if(!sigs.length){$('gbtn').disabled=true;$('gs').textContent='이 지문은 표시된 신호어가 없어 게임을 쉬어 갑니다.';return}
+ $('gbtn').disabled=false;
+ $('gs').innerHTML=game.on?'신호어라고 생각되는 말을 지문에서 눌러 보세요. 찾은 신호어 <b>0 / '+sigs.length+'</b>':'지문 속 신호어(However, For example 같은 길잡이 말)를 직접 눌러 찾아보세요.';
+}
+function chunkCls(en){const m=/\[([abc_])\|/.exec(en);return m?(m[1]==='_'?'kg':'k'+m[1]):''}
+function trapH(P){
+ const T=P.traps||[];if(!T.length)return '';
+ const card=t=>'<div class="tc"><div class="top"><span class="ty">'+esc(t.type)+'</span></div><p class="ch">'+esc(t.choice)+'</p><p class="hk">'+esc(t.hook)+'</p></div>';
+ return '<section class="trap"><h3>오답은 왜 끌리는가?</h3><p class="sub">틀리기 쉬운 곳마다 어떤 미끼가 놓였는지 하나씩 뜯어봅니다.</p>'+T.map(card).join('')+'</section>';
+}
+function choiceLabel(q,k){const t=q.ch[k];return /^[①-⑤]$/.test(t)?t:CIR[k]+' '+t}
+function render(){
+ const P=D[cur];
+ $('qt').textContent=P.qs.map(q=>q.n).join('~').replace(/^(\d+)~(\d+)~(\d+)$/,'$1~$3')+'번 · '+P.title;
+ $('qtp').textContent=P.type+' · '+'난이도 '+P.lv;
+ [...$('strip').children].forEach((b,k)=>b.setAttribute('aria-current',k===cur));
+ const cb=$('strip').children[cur];if(cb)cb.scrollIntoView({block:'nearest',inline:'nearest'});
+ // passage
+ let h='',open=false,inBox=false;
+ P.s.forEach((s,k)=>{
+  const sp='<span class="s'+(s.k?' k':'')+(s.m?' m':'')+'" data-role="'+esc(s.r)+'">'+md(sentText(s),false)+'</span> ';
+  if(s.box){if(open){h+='</div>';open=false}h=inBox?h.replace(/<\/div>$/,sp+'</div>'):h+'<div class="box">'+sp+'</div>';inBox=true;return}
+  inBox=false;
+  if(s.lab||s.np||!open){if(open)h+='</div>';h+='<div class="para">'+(s.lab?'<span class="lab">'+esc(s.lab)+'</span>':'');open=true}
+  h+=sp;
+ });
+ if(open)h+='</div>';
+ $('pass').innerHTML=h;
+ $('fig').innerHTML=P.chart?prChart(P.chart):'';
+ $('qs').innerHTML=P.qs.map((q,qi)=>{
+  const short=q.ch.every(c=>c.length<6);
+  const ko=/[가-힣]/.test(q.ch.join(''));
+  return '<div><p class="qq">'+q.n+'. '+esc(q.q)+'</p><ol class="choices'+(short?' row':'')+(ko?' ko':'')+'" data-q="'+qi+'">'+q.ch.map((c,k)=>'<li data-k="'+k+'">'+esc(choiceLabel(q,k))+'</li>').join('')+'</ol></div>';
+ }).join('');
+ // legend
+ const keys=Object.keys(P.L);
+ $('legend').innerHTML='<button data-o="" aria-pressed="true">모두 보기</button>'+keys.map(k=>'<button class="l'+k+'" data-o="'+k+'" aria-pressed="false">'+k.toUpperCase()+' '+esc(P.L[k])+'</button>').join('');
+ $('stage').dataset.only='';
+ // stair
+ $('stair').innerHTML=P.st.map(b=>'<div class="stair"><div class="tag">'+esc(b[0])+'</div>'+b.slice(1).map(l=>{const i=l.indexOf(':'),t=l.slice(0,i),x=l.slice(i+1);return '<div class="'+(t==='h'?'h':t==='m2'?'md md2':'md')+'">'+md(x,false)+'</div>'}).join('')+'</div>').join('');
+ // convergence
+ const out=P.ph;
+ $('conv').innerHTML='<div class="cols" style="--n:'+keys.length+'">'+keys.map(k=>'<div class="col c'+k+'"><h3>'+k.toUpperCase()+' '+esc(P.L[k])+'</h3><ol>'+out[k].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></div>').join('')+'</div>';
+ const ansH='<div class="ans">'+P.qs.map(q=>'<div class="e"><small>'+q.n+'번 정답</small>'+esc(choiceLabel(q,q.a-1))+'</div>').join('')+'</div>';
+ // translation
+ $('ko').innerHTML=P.s.map(s=>'<div class="kos"><div class="no">'+esc(s.r)+'</div>'+s.c.map(c=>'<div class="ck '+chunkCls(c[0])+'"><div class="en">'+md(c[0],true)+'</div><div class="kr">'+esc(c[1])+'</div></div>').join('')+'</div>').join('');
+ $('dgv').innerHTML=P.dg?dgHTML(P.dg):'';
+ tagSignals(P);
+ $('rnone').textContent=sigs.length?'':'이 문항은 표시된 신호어가 없는 유형이에요. '+(P.id==='43-45'?'이야기 글은 때를 나타내는 말(The next morning, On Sunday)이':'안내문은 항목 제목과 숫자·부정어(not, no)가')+' 신호어 역할을 합니다.';$('rnone').classList.toggle('on',!sigs.length);
+ $('conv').insertAdjacentHTML('afterbegin',xray(P)+ansH+trapH(P));
+ $('conv').querySelector('.cols').insertAdjacentHTML('beforebegin','<h3 class="sub2">환언 사슬로 다시 확인</h3>');
+ $('conv').querySelectorAll('.xr .p').forEach(el=>el.dataset.cat=classify(el.textContent)[0]);
+ sigCard();game.on=false;gameReset();
+ ['pass','qs','stair','conv','ko'].forEach(id=>wrap($(id)));
+ leafify();
+ $('paper').innerHTML=examHTML(P);gradeExam();setHint(hint);
+ $('prv').innerHTML=prHTML(P);$('prv').classList.remove('rev');
+ $('gem').innerHTML='<b>지문 전체에서 돈 주고 살 단 하나의 핵심은 바로 이것이었습니다!</b><p>'+esc(P.dg?P.dg.sum:P.title)+'</p>';
+ setFl(0);
+ go(step);
+}
+function dgHTML(G){
+ const node=x=>'<div class="dg-node'+(x[3]?' f':'')+'"><span class="dg-tag">'+esc(x[0])+'</span><b>'+esc(x[1])+'</b><span class="dg-en">('+esc(x[2])+')</span></div>';
+ let h='<div class="dg"><div class="dg-top"><span class="dg-ey">지문 한 줄 요약</span><p class="dg-sum">'+esc(G.sum)+'</p><span class="dg-kind">'+esc(G.k)+'</span></div>',first=true;
+ G.rows.forEach(r=>{
+  if(!first)h+=r.via!==undefined?'<div class="dg-conn" data-via="'+esc(r.via)+'"></div>':'<div class="dg-gap"></div>';
+  first=false;
+  h+='<div class="dg-row'+(r.vs?' vs':'')+'" style="--n:'+r.n.length+'">'+r.n.map(node).join('')+(r.vs?'<span class="dg-vs">VS</span>':'')+'</div>';
+ });
+ return h+'<div class="dg-pt"><span class="dg-ey">풀이 포인트</span><div>'+G.pt+'</div></div></div>';
+}
+function drawConns(){
+ document.querySelectorAll('.dg-conn').forEach(c=>{
+  const R=c.getBoundingClientRect();if(!R.width)return;
+  const W=R.width,H=R.height,mid=H/2;
+  const cx=row=>[...row.querySelectorAll('.dg-node')].map(n=>{const r=n.getBoundingClientRect();return r.left+r.width/2-R.left});
+  const T=cx(c.previousElementSibling),B=cx(c.nextElementSibling);
+  const hot=!!c.nextElementSibling.querySelector('.dg-node.f');
+  const col=hot?'#bf4520':'#4f5d75',mk='m'+Math.random().toString(36).slice(2,7);
+  let p='';
+  if(T.length===B.length){T.forEach((t,i)=>{const b=B[i];p+=Math.abs(t-b)<1?'M'+t+' 0V'+(H-1):'M'+t+' 0V'+mid+'H'+b+'V'+(H-1)})}
+  else{T.forEach(t=>p+='M'+t+' 0V'+mid);const xs=T.concat(B);p+='M'+Math.min(...xs)+' '+mid+'H'+Math.max(...xs);B.forEach(b=>p+='M'+b+' '+mid+'V'+(H-1))}
+  const heads=B.map(b=>'<path d="M'+(b-5)+' '+(H-8)+'L'+b+' '+(H-1)+'L'+(b+5)+' '+(H-8)+'" fill="none" stroke="'+col+'" stroke-width="1.5" stroke-linejoin="round"/>').join('');
+  const via=c.dataset.via||'';
+  let lab='';
+  if(via){
+   const fs=11,tw=via.length*fs*0.72+12;
+   const center=T.some(t=>Math.abs(t-W/2)<3)||(T.length===B.length&&B.some(b=>Math.abs(b-W/2)<3));
+   const yc=T.length===B.length?mid:mid/2;
+   const x0=center?W/2+10:W/2-tw/2;
+   lab='<rect x="'+x0+'" y="'+(yc-9)+'" width="'+tw+'" height="18" rx="2" fill="#f5f5f5"/><text x="'+(x0+6)+'" y="'+(yc+4)+'" font-family="Geist Mono, Noto Sans KR, monospace" font-size="'+fs+'" letter-spacing=".06em" fill="'+(hot?'#bf4520':'#4f5d75')+'">'+esc(via)+'</text>';
+  }
+  c.innerHTML='<svg aria-hidden="true"><path d="'+p+'" fill="none" stroke="'+col+'" stroke-width="1.5"/>'+heads+lab+'</svg>';
+ });
+}
+const dgRO=new ResizeObserver(()=>{if(step===7)drawConns()});
+function side(){
+ const P=D[cur],ty=P.type;
+ const b=[
+  '<p>아무 표시 없는 맨 지문입니다. 1~2분 안에 풀어 보고 선택지를 눌러 답을 확인하세요.</p><div class="look"><b>질문</b>이 글은 몇 개의 생각으로 이루어져 있을까? 같은 생각이 다른 말로 반복되는 곳이 보이나요?</div>',
+  P.flow,
+  (sigs.length?'<p>일반 글자는 흐리게, <b>신호어만</b> 형광 배지로 켰어요. 번호 순서대로 징검다리처럼 밟아 보세요.</p><ol class="rd">'+sigs.map((x,i)=>'<li><span class="n">'+(i+1)+'</span>'+badge(x)+'<span>'+esc(x.mean)+(P.s[x.si]&&P.s[x.si].k?' · <b style="color:var(--g)">정답 핵심 문장</b>':'')+'</span></li>').join('')+'</ol><div class="look"><b>금색 밑줄</b>정답의 핵심 문장입니다. 신호어 바로 뒤에 붙어 있는지 확인해 보세요.</div>':'<p>이 문항은 표시된 신호어가 없는 유형이에요.</p>'),
+  '<p>위의 버튼으로 사슬을 하나씩 켜 볼 수 있어요. <span style="background:var(--panel);padding:0 4px;border-radius:3px">회색 칸</span>은 흐름을 바꾸는 신호어입니다.</p>'+P.chain,
+  P.stn,
+  '<p>왼쪽 <b>X-Ray</b>에서 신호어가 켜진 문장만 따라 내려가면 정답 문장에 닿습니다. 그 아래 환언 사슬이 같은 답을 한 번 더 확인해 줘요.</p>'+P.why,
+  '<p>빗금(/) 하나가 의미 덩어리 하나입니다. 영어 순서 그대로 앞에서부터 우리말로 받아 내려가세요.</p><p>왼쪽 띠의 색은 그 덩어리가 속한 사슬입니다. 번역에서도 같은 생각이 반복되는 게 보여요.</p><div class="look"><b>금색 칸</b>빈칸 자리에는 정답을 넣어 번역했습니다.</div>',
+  P.dg?'<p><b>다이어그램 유형</b><br>'+esc(P.dg.k)+'</p><p>맨 위 한 줄 요약을 먼저 읽고, 상자를 위에서 아래로 따라가세요. 화살표 옆 글자는 지문의 연결어(However, Therefore 등)나 논리 관계입니다.</p><p>상자 아래 괄호 속 영어는 지문에서 그대로 가져온 핵심 표현이에요.</p><div class="look"><b>주황 상자</b>이 지문의 핵심(주장·빈칸·정답 근거)입니다. 주황 화살표가 그 핵심으로 들어가는 길이에요.</div>':''
+ ];
+ b[8]='<p>모든 단어를 똑같은 크기로 인쇄하는 시험지가, <b>정답에 중요한 단어일수록 크고 진하게</b> 인쇄된다면 어떨까요?</p><p>슬라이더를 0%에서 100%로 천천히 밀어 보세요. 핵심 단어는 풍선처럼 커지고, 건너뛰어도 되는 문장은 개미 글씨로 작아집니다.</p><div class="look"><b>100%에서 가장 큰 단어를 눌러 보세요</b>왜 크게 인쇄됐는지 선생님의 한마디가 뜹니다.</div>';
+ b[9]='<p>방금 배운 방법을 <b>다른 글</b>에 바로 써 보는 단계입니다. 노란 칸의 한 줄 정리를 먼저 읽고, 시간을 재며 풀어 보세요.</p><div class="look"><b>풀고 나면</b>선택지를 누르면 바로 채점되고, 다 풀면 지문에 환언 사슬 색이 켜지며 해설이 열립니다. 전체 해석도 거기에 있습니다.</div>';
+ $('sn').textContent='STEP '+(step+1)+' / '+STEPS.length+' · '+ty;
+ $('st').textContent=STEPS[step].t;
+ $('sb').innerHTML=b[step];
+
+}
+
+function go(k){
+ step=Math.max(0,Math.min(STEPS.length-1,k));
+ $('stage').dataset.s=step;
+ [...$('nav').children].forEach((b,i)=>{b.setAttribute('aria-current',i===step);if(i===step)$('nav').scrollLeft=b.offsetLeft-$('nav').offsetLeft-60});
+ $('pv').disabled=step===0;$('nx').disabled=step===STEPS.length-1;
+ $('pq').disabled=cur===0;$('nq').disabled=cur===D.length-1;
+ side();
+ $('sigcard').style.display=step===9?'none':'';
+ if(step===7)requestAnimationFrame(drawConns);
+ if(step!==0&&game.on){game.on=false;gameReset()}
+}
+function pick(i,keepStep){
+ cur=Math.max(0,Math.min(D.length-1,i));
+ if(!keepStep)step=0;
+ try{history.replaceState(null,'','#q'+D[cur].id)}catch(e){}
+ render();
+}
+// vocabulary tooltips
+function look(w){
+ const V=D[cur].v,t=w.toLowerCase().replace(/’/g,"'");
+ const tries=[t,t.replace(/'s$/,''),t.replace(/s$/,''),t.replace(/es$/,''),t.replace(/ies$/,'y'),t.replace(/ed$/,''),t.replace(/d$/,''),t.replace(/ing$/,''),t.replace(/ing$/,'e'),t.replace(/ly$/,'')];
+ for(const x of tries)if(V[x])return V[x];
+ if(t.includes('-')){const ps=t.split('-');for(const p of ps.reverse())if(V[p])return V[p]}
+ return null;
+}
+function wrap(root){
+ const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];
+ while(tw.nextNode())ns.push(tw.currentNode);
+ ns.forEach(t=>{
+  if(t.parentNode.closest('.qq,.no,.tag,.lab,small,b,h3,.kr'))return;
+  const parts=t.nodeValue.split(/([A-Za-z][A-Za-z'’-]*)/);
+  if(parts.length<2)return;
+  const f=document.createDocumentFragment();let hit=false;
+  parts.forEach(p=>{const g=/^[A-Za-z]/.test(p)&&look(p);if(g){const s=document.createElement('span');s.className='w';s.dataset.ko=g;s.textContent=p;f.appendChild(s);hit=true}else f.appendChild(document.createTextNode(p))});
+  if(hit)t.parentNode.replaceChild(f,t);
+ });
+}
+const tip=document.createElement('div');tip.id='tip';tip.hidden=true;document.body.appendChild(tip);
+function showTip(w){
+ tip.textContent=w.dataset.ko;tip.hidden=false;
+ const r=w.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
+ let x=r.left+r.width/2-tw/2;x=Math.max(8,Math.min(innerWidth-tw-8,x));
+ let y=r.top-th-6;if(y<8)y=r.bottom+6;
+ tip.style.left=x+'px';tip.style.top=y+'px';
+}
+document.addEventListener('pointerover',e=>{const w=e.target.closest('.w');if(w)showTip(w);else tip.hidden=true});
+document.addEventListener('pointerout',e=>{if(e.target.closest('.w'))tip.hidden=true});
+addEventListener('scroll',()=>{tip.hidden=true},{passive:true});
+
+// ✏️ STEP 10 연습 문제
+const mdh=(t,f)=>md(t,f).replace(/&lt;(\/?(?:br|b|u|i))&gt;/g,'<$1>');
+function prChart(C){
+ return '<div class="prc"><h4>'+esc(C.t)+' ('+esc(C.u)+')</h4>'+C.d.map(r=>'<div class="r"><span>'+esc(r[0])+'</span><div class="bs">'+[1,2].map(k=>'<div class="bar y'+(k-1)+'" style="width:'+(r[k]/C.max*100)+'%">'+r[k]+'</div>').join('')+'</div></div>').join('')+'<div class="lg"><span style="color:#8a95a8">■</span> '+esc(C.y[0])+' &nbsp; <span style="color:#1d5fd6">■</span> '+esc(C.y[1])+'</div></div>';
+}
+function prHTML(P){
+ const R=P.pr;if(!R)return '<p>이 문항의 연습 문제는 준비 중입니다.</p>';
+ const L=R.L,set=R.items.length>1;
+ const pass=f=>'<div class="pr-pass '+(f?'f':'o')+'">'+(R.box?'<div class="box">'+mdh(R.box,f)+'</div>':'')+R.text.map(t=>'<p>'+mdh(t,f)+'</p>').join('')+(R.sum?'<p style="text-align:center;margin:4px 0">↓</p><div class="sumbox">'+mdh(R.sum,f)+'</div>':'')+'</div>';
+ let h='<div class="pr-skill"><span class="ey">'+esc(P.id.replace('-','~'))+'번 한 줄 정리</span><p class="s">'+esc(R.s)+'</p></div>';
+ h+='<span class="pr-tag">연습 '+esc(P.id.replace('-','~'))+' · '+esc(P.type)+'</span>';
+ if(set)h+='<p class="qq" style="font-weight:600">[ '+R.items.map(q=>q.n).join('～')+' ] 다음 글을 읽고, 물음에 답하시오.</p>';
+ else h+='<p class="qq" style="font-weight:600">'+esc(R.items[0].n)+'. '+esc(R.items[0].q)+'</p>';
+ if(R.chart)h+=prChart(R.chart);
+ h+=pass(false)+pass(true);
+ R.items.forEach(q=>{h+='<div class="pr-q" data-n="'+q.n+'">'+(set?'<p class="qq">'+q.n+'. '+esc(q.q)+'</p>':'')+'<ol class="pr-ch">'+q.ch.map((c,i)=>'<li data-k="'+(i+1)+'"><span class="cn">'+CIR[i]+'</span>'+(/^[①-⑤]$/.test(c)?'':esc(c))+'</li>').join('')+'</ol><p class="res"></p></div>'});
+ h+='<div class="pr-ctl"><button class="go" data-act="show">정답 · 해설 보기</button><button data-act="reset">다시 풀기</button></div>';
+ h+='<div class="pr-ex" hidden><h3>정답 '+R.items.map(q=>(set?q.n+'번 ':'')+CIR[q.a-1]).join(' · ')+'</h3>'+(R.chain.length?'<h4>환언 사슬</h4><ul class="pr-chain">'+R.chain.map(([k,t])=>'<li class="'+k+'">'+esc(t)+'</li>').join('')+'</ul>':'')+'<h4>해설</h4><div class="pr-why">'+R.why+'</div><details class="pr-ko"><summary>전체 해석 보기</summary>'+R.ko+'</details></div>';
+ return h;
+}
+function prReveal(){const v=$('prv'),R=D[cur].pr;if(!R)return;v.classList.add('rev');v.querySelector('.pr-ex').hidden=false;
+ v.querySelectorAll('.pr-q').forEach(d=>{const q=R.items.find(x=>x.n==d.dataset.n);d.querySelector('li[data-k="'+q.a+'"]').classList.add('x-ans')})}
+$('prv').addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');
+ if(b){if(b.dataset.act==='show')prReveal();else{$('prv').innerHTML=prHTML(D[cur]);$('prv').classList.remove('rev')}return}
+ const li=e.target.closest('.pr-ch li');if(!li)return;
+ const d=li.closest('.pr-q');if(d.dataset.done)return;d.dataset.done=1;
+ const R=D[cur].pr,q=R.items.find(x=>x.n==d.dataset.n),k=+li.dataset.k,r=d.querySelector('.res');
+ d.querySelector('li[data-k="'+q.a+'"]').classList.add('x-ans');
+ if(k===q.a){r.textContent='정답! 사슬이 답으로 모였습니다.';r.className='res ok'}else{li.classList.add('x-no');r.textContent='아쉬워요. 정답은 '+CIR[q.a-1]+'입니다. 해설에서 어떤 함정이었는지 확인해 보세요.';r.className='res no'}
+ if([...$('prv').querySelectorAll('.pr-q')].every(x=>x.dataset.done))prReveal();
+});
+// controls
+dgRO.observe($('stage'));
+$('nav').innerHTML=STEPS.map((s,k)=>'<button data-k="'+k+'">'+(k+1)+' '+s.l+'</button>').join('');
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.k)});
+$('pv').onclick=()=>go(step-1);$('nx').onclick=()=>go(step+1);
+$('pq').onclick=()=>pick(cur-1);$('nq').onclick=()=>pick(cur+1);
+$('strip').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+$('ffn').addEventListener('click',()=>setFl(fl+1));
+$('hxr').addEventListener('input',e=>{cancelAnimationFrame(hxPlay);setHint(+e.target.value)});
+$('hxp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cancelAnimationFrame(hxPlay);
+ if(b.dataset.v!=='play'){setHint(+b.dataset.v);return}
+ const t0=performance.now(),dur=3200;setHint(0);
+ const tick=t=>{const k=Math.min(1,(t-t0)/dur);setHint(100*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2));if(k<1)hxPlay=requestAnimationFrame(tick)};hxPlay=requestAnimationFrame(tick)});
+$('paper').addEventListener('click',e=>{const g=e.target.closest('.hx.g1');if(g){e.stopPropagation();hxTipShow(g)}else hxTip.hidden=true});
+document.addEventListener('click',e=>{if(!e.target.closest('.hx.g1'))hxTip.hidden=true});
+addEventListener('scroll',()=>{hxTip.hidden=true},{passive:true});
+$('ffr').addEventListener('click',()=>setFl(0));
+$('gbtn').addEventListener('click',()=>{game.on=!game.on;gameReset()});
+$('pass').addEventListener('click',e=>{
+ if(!game.on||step!==0)return;
+ const el=e.target.closest('.p');
+ if(!el){if(e.target.closest('.s'))$('gs').innerHTML='<span class="gmsg no">음, 그건 신호어가 아니에요. 흐름을 바꾸거나 이어 주는 말을 찾아보세요.</span> 찾은 신호어 <b>'+game.found.size+' / '+sigs.length+'</b>';return}
+ const x=sigs[+el.dataset.i];
+ if(game.found.has(x.el.dataset.i)){return}
+ game.found.add(x.el.dataset.i);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+ if(game.found.size===sigs.length){$('game').classList.add('win');$('gs').innerHTML='<b>축하해요! 신호어 '+sigs.length+'개를 모두 찾았어요.</b> 이제 3단계 신호어 레이더에서 정답 위치를 확인해 보세요.'}
+ else $('gs').innerHTML='<span class="gmsg ok">'+esc(GCOM[x.cat])+'</span> 찾은 신호어 <b>'+game.found.size+' / '+sigs.length+'</b>';
+});
+$('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('stage').dataset.only=b.dataset.o;[...$('legend').children].forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('qs').addEventListener('click',e=>{
+ const li=e.target.closest('.choices li');if(!li||step!==0)return;
+ const ol=li.parentNode,q=D[cur].qs[+ol.dataset.q],k=+li.dataset.k;
+ if(k===q.a-1){li.classList.add('ok');[...ol.children].forEach(x=>x!==li&&x.classList.remove('no'));solved.add(D[cur].id+'-'+q.n);mark();try{localStorage.setItem('chain-solved',JSON.stringify([...solved]))}catch(e){}}else li.classList.add('no');
+});
+function mark(){[...$('strip').children].forEach((b,k)=>{const P=D[k];b.classList.toggle('done',P.qs.every(q=>solved.has(P.id+'-'+q.n)))})}
+document.addEventListener('keydown',e=>{if((e.key===' '||e.code==='Space')&&step===0&&!e.target.closest('input,textarea,select')){e.preventDefault();setFl(fl+1);return}if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')go(step+1);if(e.key==='ArrowLeft')go(step-1)});
+function boot(data){
+ D=data;
+ $('strip').innerHTML=D.map((P,k)=>'<button data-i="'+k+'" role="tab"><b>'+esc(P.id)+'</b><span>'+esc(P.type.replace(/ \(.*\)/,''))+'</span></button>').join('');
+ const m=/^#q([\d-]+)/.exec(location.hash);let i=m?D.findIndex(P=>P.id===m[1]):-1;
+ if(i<0)i=0;
+ pick(i);mark();
+}
+addEventListener('hashchange',()=>{const m=/^#q([\d-]+)/.exec(location.hash);if(!m)return;const i=D.findIndex(P=>P.id===m[1]);if(i>=0&&i!==cur)pick(i)});
+fetch('data.json').then(r=>r.json()).then(boot).catch(()=>{$('pass').innerHTML='<p>지문 데이터를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.</p>'});
+}
+</script>
+
+</body></html>
