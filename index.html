@@ -674,6 +674,7 @@ function drawConns(){
    const x0=center?W/2+10:W/2-tw/2;
    lab='<rect x="'+x0+'" y="'+(yc-9)+'" width="'+tw+'" height="18" rx="2" fill="#f5f5f5"/><text x="'+(x0+6)+'" y="'+(yc+4)+'" font-family="Geist Mono, Noto Sans KR, monospace" font-size="'+fs+'" letter-spacing=".06em" fill="'+(hot?'#bf4520':'#4f5d75')+'">'+esc(via)+'</text>';
   }
+  if(via==='제외'){c.innerHTML='<svg aria-hidden="true">'+lab+'</svg>';return}
   c.innerHTML='<svg aria-hidden="true"><path d="'+p+'" fill="none" stroke="'+col+'" stroke-width="1.5"/>'+heads+lab+'</svg>';
  });
 }
