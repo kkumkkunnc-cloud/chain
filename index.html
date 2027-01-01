@@ -341,6 +341,12 @@ footer{color:var(--mute);font-size:13px}
 .prc .bs{display:grid;gap:2px}.prc .bar{height:14px;border-radius:2px;font-size:11px;line-height:14px;padding-left:4px;white-space:nowrap;color:#fff}
 .prc .y0{background:#8a95a8}.prc .y1{background:#1d5fd6}
 .prc .lg{font-size:12px;color:var(--mute);text-align:right}
+/* 🎬 강의 영상: videos.json에 유튜브 번호가 있는 문항만 보인다 */
+.vd{display:none;margin:0 0 16px;font-family:"Noto Sans KR",sans-serif}.vd.on{display:block}
+.vd button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:10px;background:#c8451f;color:#fff;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer}
+.vd p{font-size:13px;color:var(--mute);margin:6px 0 0}
+.vd iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+.vd .x{width:auto;min-height:44px;margin:8px 0 0;padding:0 14px;background:transparent;color:var(--ink);border:1px solid var(--rule);font-weight:600;font-size:14px}
 /* 🔊 원어민 발음 듣기 */
 .au{display:none;position:sticky;top:0;z-index:4;background:var(--bg);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;margin:0 0 16px;font-family:"Noto Sans KR",sans-serif}
 .au.on{display:block}
@@ -390,6 +396,7 @@ footer{color:var(--mute);font-size:13px}
 <nav class="steps" id="nav"></nav>
 <div class="grid">
 <section class="stage" id="stage" data-s="0">
+ <div class="vd" id="vd"></div>
  <div class="au" id="au"><div class="r1"><button id="aup">▶ 원어민 발음 듣기</button><button id="au0" aria-label="처음부터 다시 듣기">↺ 처음부터</button><div class="sp" id="aus" role="group" aria-label="말하기 속도"></div></div><div class="bar"><i id="aub"></i></div><p class="nt" id="aun"></p></div>
  <div class="view v-pass">
   <div class="ffb" id="ffb"><div class="tt" id="fft"></div><div class="gauge" id="ffg"><i></i><i></i><i></i></div><button class="go" id="ffn">다음 압축 ▶</button><button id="ffr">초기화</button></div>
@@ -438,7 +445,7 @@ const STEPS=[
  {l:'힌트 시험지',t:'중요한 단어일수록 크게 인쇄한다면?'},
  {l:'연습 문제',t:'이제 네가 풀어 볼 차례'}
 ];
-let D=[],AU={},cur=0,step=0;
+let D=[],AU={},VD={},cur=0,step=0;
 const solved=new Set();
 try{JSON.parse(localStorage.getItem('chain-solved')||'[]').forEach(x=>solved.add(x))}catch(e){}
 function md(s,fill){
@@ -723,7 +730,7 @@ function go(k){
  $('pq').disabled=cur===0;$('nq').disabled=cur===D.length-1;
  side();
  $('sigcard').style.display=step===9?'none':'';
- auUI();
+ auUI();vdUI();
  if(step===7)requestAnimationFrame(drawConns);
  if(step!==0&&game.on){game.on=false;gameReset()}
 }
@@ -799,6 +806,16 @@ $('prv').addEventListener('click',e=>{
  if(k===q.a){r.textContent='정답! 사슬이 답으로 모였습니다.';r.className='res ok'}else{li.classList.add('x-no');r.textContent='아쉬워요. 정답은 '+CIR[q.a-1]+'입니다. 해설에서 어떤 함정이었는지 확인해 보세요.';r.className='res no'}
  if([...$('prv').querySelectorAll('.pr-q')].every(x=>x.dataset.done))prReveal();
 });
+// 🎬 강의 영상
+let vdKey='',vdOpen=false;
+function vdUI(){
+ const k=D[cur].id,v=VD[k],ok=/^[\w-]{11}$/.test(v||'');
+ if(k!==vdKey){vdKey=k;vdOpen=false}
+ $('vd').classList.toggle('on',ok);if(!ok){$('vd').innerHTML='';return}
+ const want=vdOpen?'f'+k:'b'+k;if($('vd').dataset.s===want&&$('vd').innerHTML)return;$('vd').dataset.s=want;
+ $('vd').innerHTML=vdOpen?'<iframe src="https://www.youtube-nocookie.com/embed/'+v+'?autoplay=1&playsinline=1&rel=0" title="'+esc(k.replace('-','~'))+'번 강의 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="x">영상 닫기</button>':'<button>▶ '+esc(k.replace('-','~'))+'번 강의 영상 보기</button><p>답이 나오니 먼저 풀어 보고 눌러 주세요.</p>';
+}
+$('vd').addEventListener('click',e=>{if(!e.target.closest('button'))return;vdOpen=!vdOpen;if(vdOpen)au.pause();vdUI()});
 // 🔊 원어민 발음 듣기
 const au=new Audio();au.preload='auto';
 let auKey='',auVer='',auI=-1,auSp=1,auErr=false;
@@ -908,7 +925,7 @@ function boot(data){
  pick(i);mark();
 }
 addEventListener('hashchange',()=>{const m=/^#q([\d-]+)/.exec(location.hash);if(!m)return;const i=D.findIndex(P=>P.id===m[1]);if(i>=0&&i!==cur)pick(i)});
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('audio.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,a])=>{AU=a;boot(d)}).catch(()=>{$('pass').innerHTML='<p>지문 데이터를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.</p>'});
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('audio.json').then(r=>r.ok?r.json():{}).catch(()=>({})),fetch('videos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,a,v])=>{AU=a;VD=v;boot(d)}).catch(()=>{$('pass').innerHTML='<p>지문 데이터를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.</p>'});
 }
 </script>
 
